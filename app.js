@@ -32,23 +32,53 @@
   }
   function cardioEnCurso() { return data.cardioActivo ? '<span class="chip on" data-action="cardio">Terminar cardio · <span class="mono" data-crono="cardio">' + fmt(Date.now() - data.cardioActivo.inicio) + '</span></span>' : '<button class="chip" data-action="cardio">Empezar cardio</button>'; }
 
+  const FRASES = [
+    'Cada serie cuenta. Hoy también.',
+    'No hace falta ser perfecto, solo constante.',
+    'Tu yo de dentro de un mes te lo va a agradecer.',
+    'Pesa lo que puedas con buena forma y sigue.',
+    'El progreso se nota cuando dejas de contarlo.',
+    'Un día bueno a la vez.',
+    'Lo que repites, te transforma.',
+    'Hoy es buen día para ser fuerte.'
+  ];
+  function saludo() {
+    const h = new Date().getHours();
+    if (h < 12) return 'Buenos días';
+    if (h < 19) return 'Buenas tardes';
+    return 'Buenas noches';
+  }
   function vistaHoy() {
     const r = R.rutinaDelDia(data, HOY);
     const dia = G.diaSemana(HOY);
-    let cab;
-    if (dia === 'domingo') cab = '<h1>Descanso</h1><p class="sub">Domingo sin entreno. Recupera.</p>';
-    else if (r) cab = '<h1>' + esc(r.nombre) + '</h1><p class="sub">' + r.ejercicios.length + ' ejercicios planeados</p>';
-    else cab = '<h1>Sin rutina</h1><p class="sub">Asígnale una rutina a hoy desde Rutinas.</p>';
-    const cuerpo = r ? '<div class="sec"><button class="btn" data-action="iniciar">Iniciar entrenamiento</button></div>' +
-      '<div class="sec card">' + (r.ejercicios.length ? r.ejercicios.map(e =>
-        '<div class="fila">' + figura(grupoEj(e.ejercicioId)) +
-        '<div class="info"><div class="nom">' + esc(nombreEj(e.ejercicioId)) + '</div><div class="gru">' + esc(C.GRUPOS[grupoEj(e.ejercicioId)] || '') + '</div></div>' +
-        '<span class="plan">' + e.series + ' × ' + e.reps + '</span></div>').join('') : '<p class="vacio">La rutina no tiene ejercicios todavía.</p>') + '</div>' : '';
+    const est = RS.estadoHoy(data, HOY);
+    const nombre = (data.perfil && data.perfil.nombre) || '';
+    const frase = FRASES[(Number(HOY.slice(5, 7)) * 31 + Number(HOY.slice(8))) % FRASES.length];
+    const cabecera = '<div class="hola"><p class="kicker">' + esc(fechaLarga(HOY)) + '</p>' +
+      '<h1>' + esc(saludo()) + (nombre ? ', <span class="tur">' + esc(nombre) + '</span>' : '') + '</h1>' +
+      '<p class="frase">' + esc(frase) + '</p></div>';
+    const pedirNombre = nombre ? '' : '<div class="sec card nombre-card"><p class="gru">¿Cómo te llamamos?</p>' +
+      '<div class="fila-nombre"><input id="perfil-nombre" class="buscar" type="text" maxlength="30" placeholder="Tu nombre" aria-label="Tu nombre"><button class="chip on" data-action="guardar-nombre">Guardar</button></div></div>';
+    const tiles = '<div class="metricas sec">' +
+      '<div class="metrica"><div class="gru">Racha</div><div class="disp num">' + est.racha + '</div><div class="cam sube">' + (est.racha === 1 ? 'día' : 'días seguidos') + '</div></div>' +
+      '<div class="metrica"><div class="gru">Esta semana</div><div class="disp num">' + est.diasEstaSemana + '</div><div class="cam">' + (est.diasEstaSemana === 1 ? 'entreno' : 'entrenos') + '</div></div>' +
+      '</div>';
+    const ultimo = est.diasDesdeUltimo === null ? 'Aún no has registrado entrenos.' :
+      est.diasDesdeUltimo === 0 ? 'Ya entrenaste hoy. Buen trabajo.' :
+      'Tu último entreno fue hace ' + est.diasDesdeUltimo + (est.diasDesdeUltimo === 1 ? ' día.' : ' días.');
+    let hoyCard;
+    if (dia === 'domingo') hoyCard = '<div class="sec card hoy-card"><h2>Día de descanso</h2><p class="sub">Domingo sin entreno. Recupera y come bien.</p></div>';
+    else if (r) hoyCard = '<div class="sec card hoy-card"><p class="gru">Hoy te toca</p><h2 class="grande">' + esc(r.nombre) + '</h2>' +
+      '<p class="sub">' + r.ejercicios.length + ' ejercicios · ' + r.ejercicios.reduce((t, e) => t + e.series, 0) + ' series planeadas</p>' +
+      '<div class="previa">' + r.ejercicios.slice(0, 4).map(e => figura(grupoEj(e.ejercicioId))).join('') + '</div>' +
+      '<button class="btn" data-action="iniciar" style="margin-top:12px">Iniciar entrenamiento</button></div>';
+    else hoyCard = '<div class="sec card hoy-card"><h2>Hoy no tienes rutina</h2><p class="sub">Asígnale una rutina a este día desde Rutinas.</p></div>';
     const semana = '<div class="semana">' + G.DIAS.map(d => {
       const id = data.asignaciones[d];
       return '<div class="dia' + (d === dia ? ' hoy' : '') + '"><b>' + DIA_CORTO[d] + '</b>' + (id ? '<small>' + esc(rutinaNombreCorto(id)) + '</small>' : '<small>—</small>') + '</div>';
     }).join('') + '</div>';
-    return '<p class="kicker">' + esc(fechaLarga(HOY)) + '</p>' + cab + cuerpo +
+    return cabecera + pedirNombre + tiles + '<p class="sub" style="margin-top:8px">' + esc(ultimo) + '</p>' +
+      '<div class="sec">' + hoyCard + '</div>' +
       '<div class="sec"><div class="barra">' + cardioEnCurso() + '</div></div>' +
       '<div class="sec"><h2>Semana</h2>' + semana + '</div>';
   }
@@ -166,7 +196,8 @@
   }
 
   function vistaDatos() {
-    return '<div class="sec"><h2>Respaldo</h2><p class="sub">Tus datos viven en este navegador. Exporta un respaldo de vez en cuando y guárdalo.</p>' +
+    return '<div class="sec"><h2>Tu perfil</h2><div class="sec card"><label class="gru" for="perfil-edit">Nombre</label><input id="perfil-edit" class="buscar" type="text" maxlength="30" value="' + esc((data.perfil && data.perfil.nombre) || '') + '" data-cambio="perfil"></div></div>' +
+      '<div class="sec"><h2>Respaldo</h2><p class="sub">Tus datos viven en este navegador. Exporta un respaldo de vez en cuando y guárdalo.</p>' +
       '<div class="sec card dias" style="display:flex;flex-direction:column;gap:8px">' +
       '<button class="btn" data-action="exportar">Exportar respaldo (JSON)</button>' +
       '<button class="btn sec2" data-action="importar">Importar respaldo</button>' +
@@ -220,10 +251,11 @@
     const q = ui.query.trim().toLowerCase();
     if (q.length < 2) { cont.innerHTML = '<p class="vacio">Escribe al menos 2 letras.</p>' + botonCrear; return; }
     const todos = C.EJERCICIOS.concat(data.ejercicios || []);
-    const res = todos.filter(e => (e.nombre + ' ' + (e.original || '')).toLowerCase().includes(q)).slice(0, 25);
+    const puntaje = (e) => { const n = e.nombre.toLowerCase(); return n.startsWith(q) ? 0 : (n.includes(' ' + q) ? 1 : 2); };
+    const res = todos.filter(e => (e.nombre + ' ' + (e.original || '')).toLowerCase().includes(q)).sort((x, y) => puntaje(x) - puntaje(y) || x.nombre.localeCompare(y.nombre)).slice(0, 40);
     cont.innerHTML = (res.length ? '<div class="card">' + res.map(e =>
       '<div class="fila" role="button" tabindex="0" data-action="agregar" data-ej="' + e.id + '" style="cursor:pointer">' + figura(e.grupo) +
-      '<div class="info"><div class="nom">' + esc(e.nombre) + '</div><div class="gru">' + esc(C.GRUPOS[e.grupo] || '') + (e.nicho ? ' · nicho' : '') + '</div></div>' +
+      '<div class="info"><div class="nom wrap">' + esc(e.nombre) + '</div><div class="gru">' + esc(C.GRUPOS[e.grupo] || '') + ' · ' + esc(e.equipo || '') + (e.nicho ? ' · nicho' : '') + '</div></div>' +
       '<span class="chip">+ Agregar</span></div>').join('') + '</div>' : '<p class="vacio">Sin resultados.</p>') + botonCrear;
   }
 
@@ -269,6 +301,11 @@
         return toast('Respaldo descargado');
       }
       if (a === 'importar') { const el = document.getElementById('archivo-respaldo'); if (el) el.click(); return; }
+      if (a === 'guardar-nombre') {
+        const v = ($('#perfil-nombre') || {}).value || '';
+        if (!v.trim()) throw new Error('Escribe tu nombre');
+        data.perfil = { nombre: v.trim().slice(0, 30) }; guardar(); toast('¡Hola, ' + data.perfil.nombre + '!'); return render();
+      }
       if (a === 'crear-ejercicio') { ui.creando = true; return pintarResultados(); }
       if (a === 'cancelar-ejercicio') { ui.creando = false; return pintarResultados(); }
       if (a === 'guardar-ejercicio') {
@@ -335,6 +372,7 @@
         R.actualizarPlan(data, ui.editando, Number(t.dataset.i), t.dataset.campo === 'series' ? t.value : e0.series, t.dataset.campo === 'reps' ? t.value : e0.reps);
         guardar(); return render();
       }
+      if (t.dataset.cambio === 'perfil') { data.perfil = { nombre: t.value.trim().slice(0, 30) }; guardar(); return render(); }
       if (t.dataset.cambio === 'nombre') { R.renombrar(data, ui.editando, t.value); guardar(); return render(); }
       if (t.dataset.cambio === 'serie') { S.actualizarSerie(data, Number(t.dataset.i), Number(t.dataset.j), t.dataset.campo, t.value); guardar(); return; }
     } catch (err) { toast(err.message); }

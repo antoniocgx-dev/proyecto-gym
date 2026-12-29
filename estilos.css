@@ -84,3 +84,18 @@ select{width:100%;font-family:"Space Grotesk",sans-serif}
 .pt.fz{background:var(--tur)}
 .pt.az{background:var(--texto)}
 .nav button{font-size:14px}
+
+.hola{margin-bottom:4px}
+.tur{color:var(--tur)}
+.frase{color:var(--apagado);font-size:15px;margin-top:10px;font-style:normal}
+.nombre-card{display:flex;flex-direction:column;gap:8px}
+.fila-nombre{display:flex;gap:8px;align-items:center}
+.fila-nombre input{flex:1}
+.hoy-card{border:1px solid var(--tur)}
+.hoy-card h2{margin-top:4px}
+.hoy-card .grande{font-size:34px;line-height:1}
+.previa{display:flex;gap:6px;margin-top:10px}
+.previa .fig{width:44px;height:56px;flex:0 0 44px}
+.nom.wrap{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+.lista-busqueda .fig{width:48px;height:60px;flex:0 0 48px}
+.lista-busqueda .fila{align-items:flex-start}

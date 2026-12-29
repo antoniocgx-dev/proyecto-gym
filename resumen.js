@@ -121,7 +121,29 @@
     const primerDia = (new Date(anio, mes0, 1).getDay() + 6) % 7;
     return { dias: dias, huecos: primerDia };
   }
-  const API = { diasDelMes, rangoSemana, rangoMes, rangoAnio, periodo, comparar, semanaComparada, mesComparado, anioComparado, cerrarSemanas, semanaConFoto, prsEn };
+  // Racha: días seguidos con entreno, contando hoy o ayer como inicio
+  function racha(data, hoyISO) {
+    const G = GD();
+    const fechas = new Set(data.sesiones.map(s => s.fecha));
+    let cursor = fechas.has(hoyISO) ? hoyISO : G.sumarDias(hoyISO, -1);
+    let n = 0;
+    while (fechas.has(cursor)) { n++; cursor = G.sumarDias(cursor, -1); }
+    return n;
+  }
+  function estadoHoy(data, hoyISO) {
+    const G = GD();
+    const lunes = G.lunesDe(hoyISO);
+    const fechas = data.sesiones.map(s => s.fecha).sort();
+    const semana = new Set(fechas.filter(f => f >= lunes && f <= hoyISO));
+    const ultima = fechas.length ? fechas[fechas.length - 1] : null;
+    let diasDesdeUltimo = null;
+    if (ultima) {
+      const a = G.desdeISO(hoyISO), b = G.desdeISO(ultima);
+      diasDesdeUltimo = Math.round((a - b) / 86400000);
+    }
+    return { racha: racha(data, hoyISO), diasEstaSemana: semana.size, diasDesdeUltimo: diasDesdeUltimo };
+  }
+  const API = { racha, estadoHoy, diasDelMes, rangoSemana, rangoMes, rangoAnio, periodo, comparar, semanaComparada, mesComparado, anioComparado, cerrarSemanas, semanaConFoto, prsEn };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else raiz.GymResumen = API;
 })(typeof window !== 'undefined' ? window : globalThis);

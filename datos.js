@@ -16,7 +16,8 @@
       peso: [],
       sesionActiva: null,
       cardioActivo: null,
-      resumenes: {}
+      resumenes: {},
+      perfil: { nombre: '' }
     };
   }
 
