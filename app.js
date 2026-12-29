@@ -252,7 +252,15 @@
     if (q.length < 2) { cont.innerHTML = '<p class="vacio">Escribe al menos 2 letras.</p>' + botonCrear; return; }
     const todos = C.EJERCICIOS.concat(data.ejercicios || []);
     const puntaje = (e) => { const n = e.nombre.toLowerCase(); return n.startsWith(q) ? 0 : (n.includes(' ' + q) ? 1 : 2); };
-    const res = todos.filter(e => (e.nombre + ' ' + (e.original || '')).toLowerCase().includes(q)).sort((x, y) => puntaje(x) - puntaje(y) || x.nombre.localeCompare(y.nombre)).slice(0, 40);
+    const palabras = q.split(/\s+/).filter(p => p && !['de','con','el','la','en','a'].includes(p));
+    const texto = (e) => {
+      let t = (e.nombre + ' ' + (e.original || '')).toLowerCase();
+      if (/bench|press/.test(t)) t += ' banca press';
+      if (/banca/.test(t)) t += ' bench';
+      return t;
+    };
+    const coincide = (e) => { const t = texto(e); return palabras.length ? palabras.every(p => t.includes(p)) : t.includes(q); };
+    const res = todos.filter(coincide).sort((x, y) => puntaje(x) - puntaje(y) || x.nombre.localeCompare(y.nombre)).slice(0, 40);
     cont.innerHTML = (res.length ? '<div class="card">' + res.map(e =>
       '<div class="fila" role="button" tabindex="0" data-action="agregar" data-ej="' + e.id + '" style="cursor:pointer">' + figura(e.grupo) +
       '<div class="info"><div class="nom wrap">' + esc(e.nombre) + '</div><div class="gru">' + esc(C.GRUPOS[e.grupo] || '') + ' · ' + esc(e.equipo || '') + (e.nicho ? ' · nicho' : '') + '</div></div>' +
