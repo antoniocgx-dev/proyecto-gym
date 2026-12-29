@@ -3,7 +3,7 @@
   const G = GymDatos, C = GymCatalogo, I = GymIconos, R = GymRutinas, S = GymSesiones, RS = GymResumen;
   const almacen = (function () { try { return window.localStorage; } catch (e) { return null; } })();
   let data = almacen ? G.cargar(almacen) : G.vacio();
-  const ui = { vista: 'hoy', editando: null, buscando: false, query: '', modo: 'rutina', periodo: 'semana', desplaza: 0, creando: false, mesRegistro: null, diaSel: null };
+  const ui = { vista: 'hoy', editando: null, buscando: false, query: '', modo: 'rutina', periodo: 'semana', desplaza: 0, creando: false, mesRegistro: null, diaSel: null, grupo: null, equipoF: null };
   const HOY = G.fechaISO(new Date());
   const EJ = new Map(C.EJERCICIOS.map(e => [e.id, e]));
   (data.ejercicios || []).forEach(e => EJ.set(e.id, e));
@@ -248,10 +248,24 @@
     const cont = $('#resultados'); if (!cont) return;
     if (ui.creando) { cont.innerHTML = formularioEjercicio(); return; }
     const botonCrear = '<div style="margin-top:10px"><button class="btn sec2" data-action="crear-ejercicio">+ Crear ejercicio a mano</button></div>';
-    const q = ui.query.trim().toLowerCase();
-    if (q.length < 2) { cont.innerHTML = '<p class="vacio">Escribe al menos 2 letras.</p>' + botonCrear; return; }
     const todos = C.EJERCICIOS.concat(data.ejercicios || []);
-    const puntaje = (e) => { const n = e.nombre.toLowerCase(); return n.startsWith(q) ? 0 : (n.includes(' ' + q) ? 1 : 2); };
+    const q = ui.query.trim().toLowerCase();
+    const hayTexto = q.length >= 2;
+    const hayGrupo = !!ui.grupo;
+    const chips = '<div class="grupos" role="group" aria-label="Grupos musculares">' + Object.keys(C.GRUPOS).filter(g => g !== 'cuerpo').map(g =>
+      '<button class="gchip' + (ui.grupo === g ? ' on' : '') + '" data-action="grupo" data-g="' + g + '" aria-pressed="' + (ui.grupo === g) + '">' +
+      '<span class="gico">' + I.icono(g) + '</span>' + esc(C.GRUPOS[g]) + '</button>').join('') + '</div>';
+    let equipos = '';
+    if (hayGrupo) {
+      const del = todos.filter(e => e.grupo === ui.grupo);
+      const tipos = [...new Set(del.map(e => e.equipo || 'otro'))].sort();
+      equipos = '<div class="equipos">' + '<button class="chip' + (!ui.equipoF ? ' on' : '') + '" data-action="equipo" data-e="">Todos</button>' +
+        tipos.map(t => '<button class="chip' + (ui.equipoF === t ? ' on' : '') + '" data-action="equipo" data-e="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>';
+    }
+    if (!hayTexto && !hayGrupo) {
+      cont.innerHTML = chips + '<p class="vacio">Elige un grupo o escribe al menos 2 letras.</p>' + botonCrear;
+      return;
+    }
     const palabras = q.split(/\s+/).filter(p => p && !['de','con','el','la','en','a'].includes(p));
     const texto = (e) => {
       let t = (e.nombre + ' ' + (e.original || '')).toLowerCase();
@@ -260,11 +274,16 @@
       return t;
     };
     const coincide = (e) => { const t = texto(e); return palabras.length ? palabras.every(p => t.includes(p)) : t.includes(q); };
-    const res = todos.filter(coincide).sort((x, y) => puntaje(x) - puntaje(y) || x.nombre.localeCompare(y.nombre)).slice(0, 40);
-    cont.innerHTML = (res.length ? '<div class="card">' + res.map(e =>
-      '<div class="fila" role="button" tabindex="0" data-action="agregar" data-ej="' + e.id + '" style="cursor:pointer">' + figura(e.grupo) +
-      '<div class="info"><div class="nom wrap">' + esc(e.nombre) + '</div><div class="gru">' + esc(C.GRUPOS[e.grupo] || '') + ' · ' + esc(e.equipo || '') + (e.nicho ? ' · nicho' : '') + '</div></div>' +
-      '<span class="chip">+ Agregar</span></div>').join('') + '</div>' : '<p class="vacio">Sin resultados.</p>') + botonCrear;
+    const puntaje = (e) => { const n = e.nombre.toLowerCase(); return n.startsWith(q) ? 0 : (n.includes(' ' + q) ? 1 : 2); };
+    let res = todos.filter(e => (!hayGrupo || e.grupo === ui.grupo) && (!ui.equipoF || (e.equipo || 'otro') === ui.equipoF) && (!hayTexto || coincide(e)));
+    res = hayTexto ? res.sort((x, y) => puntaje(x) - puntaje(y) || x.nombre.localeCompare(y.nombre)) : res.sort((x, y) => x.nombre.localeCompare(y.nombre));
+    const total = res.length;
+    res = res.slice(0, 60);
+    cont.innerHTML = chips + equipos + (total ? '<p class="gru" style="margin:8px 0 2px">' + total + (total === 1 ? ' ejercicio' : ' ejercicios') + (total > 60 ? ' (mostrando 60, afina la búsqueda)' : '') + '</p>' : '') +
+      (res.length ? '<div class="card">' + res.map(e =>
+        '<div class="fila" role="button" tabindex="0" data-action="agregar" data-ej="' + e.id + '" style="cursor:pointer">' + figura(e.grupo) +
+        '<div class="info"><div class="nom wrap">' + esc(e.nombre) + '</div><div class="gru">' + esc(C.GRUPOS[e.grupo] || '') + ' · ' + esc(e.equipo || '') + (e.nicho ? ' · nicho' : '') + '</div></div>' +
+        '<span class="chip">+ Agregar</span></div>').join('') + '</div>' : (hayTexto || hayGrupo ? '<p class="vacio">Sin resultados.</p>' : '')) + botonCrear;
   }
 
   function render() {
@@ -314,6 +333,8 @@
         if (!v.trim()) throw new Error('Escribe tu nombre');
         data.perfil = { nombre: v.trim().slice(0, 30) }; guardar(); toast('¡Hola, ' + data.perfil.nombre + '!'); return render();
       }
+      if (a === 'grupo') { ui.grupo = ui.grupo === d.g ? null : d.g; ui.equipoF = null; return pintarResultados(); }
+      if (a === 'equipo') { ui.equipoF = d.e && ui.equipoF !== d.e ? d.e : null; return pintarResultados(); }
       if (a === 'crear-ejercicio') { ui.creando = true; return pintarResultados(); }
       if (a === 'cancelar-ejercicio') { ui.creando = false; return pintarResultados(); }
       if (a === 'guardar-ejercicio') {
@@ -343,11 +364,11 @@
       if (a === 'agregar-serie') { S.agregarSerie(data, Number(d.i)); guardar(); return render(); }
       if (a === 'quitar-serie') { S.quitarSerie(data, Number(d.i), Number(d.j)); guardar(); return render(); }
       if (a === 'quitar-ejercicio') { S.quitarEjercicio(data, Number(d.i)); guardar(); return render(); }
-      if (a === 'abrir-busqueda-sesion') { ui.buscando = true; ui.creando = false; ui.modo = 'sesion'; ui.query = ''; return render(); }
+      if (a === 'abrir-busqueda-sesion') { ui.buscando = true; ui.creando = false; ui.grupo = null; ui.equipoF = null; ui.modo = 'sesion'; ui.query = ''; return render(); }
       if (a === 'nueva') { const r = R.crear(data, 'Nueva rutina'); guardar(); ui.editando = r.id; ui.buscando = false; return render(); }
       if (a === 'editar') { ui.editando = d.id; ui.buscando = false; ui.query = ''; return render(); }
       if (a === 'volver') { ui.editando = null; ui.buscando = false; return render(); }
-      if (a === 'abrir-busqueda') { ui.buscando = true; ui.creando = false; ui.modo = 'rutina'; ui.query = ''; return render(); }
+      if (a === 'abrir-busqueda') { ui.buscando = true; ui.creando = false; ui.grupo = null; ui.equipoF = null; ui.modo = 'rutina'; ui.query = ''; return render(); }
       if (a === 'agregar') {
         if (data.sesionActiva && ui.modo === 'sesion') S.agregarEjercicio(data, d.ej);
         else R.agregarEjercicio(data, ui.editando, d.ej);

@@ -99,3 +99,11 @@ select{width:100%;font-family:"Space Grotesk",sans-serif}
 .nom.wrap{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
 .lista-busqueda .fig{width:48px;height:60px;flex:0 0 48px}
 .lista-busqueda .fila{align-items:flex-start}
+
+.grupos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.gchip{display:flex;align-items:center;gap:8px;background:var(--sup);color:var(--texto);border:1px solid transparent;border-radius:12px;padding:8px 10px;font:500 14px "Space Grotesk",sans-serif;cursor:pointer;text-align:left}
+.gchip.on{border-color:var(--tur);color:var(--tur)}
+.gico{width:26px;height:32px;flex:0 0 26px;display:flex;align-items:center;justify-content:center}
+.gico svg{width:100%;height:100%}
+.equipos{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.equipos .chip.on{border-color:var(--tur);color:var(--tur)}
