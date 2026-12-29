@@ -1,0 +1,86 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap");
+:root{--fondo:#101417;--sup:#1b2227;--sup2:#232b31;--borde:#3a464e;--tur:#3fd2c4;--tinta:#0e1214;--texto:#eef4f3;--apagado:#8a9699}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;padding:18px 16px 96px;max-width:520px;margin:0 auto}
+h1,h2{font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0;font-weight:700}
+h1{font-size:42px;line-height:1}
+h2{font-size:24px}
+p{margin:0}
+.kicker{color:var(--apagado);font-size:13px;margin-bottom:6px}
+.sub{color:var(--apagado);font-size:14px;margin-top:6px}
+.mono{font-family:"JetBrains Mono",monospace}
+.sec{margin-top:22px}
+.card{background:var(--sup);border-radius:14px;padding:12px}
+.btn{background:var(--tur);color:var(--tinta);border:0;border-radius:12px;padding:14px;font:700 16px "Space Grotesk",sans-serif;width:100%;cursor:pointer}
+.btn.sec2{background:transparent;color:var(--texto);border:1px solid var(--borde)}
+.btn.peq{width:auto;padding:8px 12px;font-size:14px}
+.chip{background:transparent;color:var(--texto);border:1px solid var(--borde);border-radius:999px;padding:7px 12px;font:500 13px "Space Grotesk",sans-serif;cursor:pointer}
+.fila{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--sup2)}
+.fila:last-child{border-bottom:0}
+.fig{width:40px;height:52px;flex:0 0 40px;display:flex;align-items:center;justify-content:center}
+.fig svg{width:100%;height:100%}
+.info{flex:1;min-width:0}
+.nom{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gru{font-size:12px;color:var(--apagado)}
+.plan{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--apagado)}
+input,select{background:var(--fondo);color:var(--texto);border:1px dashed var(--borde);border-radius:10px;font:500 15px "JetBrains Mono",monospace;padding:8px 10px;min-height:40px}
+input[type=number]{width:64px;text-align:center}
+input.nombre{width:100%;font:700 26px "Barlow Condensed",sans-serif;text-transform:uppercase;border:0;border-bottom:1px solid var(--borde);border-radius:0;padding:4px 0;background:transparent}
+select{width:100%;font-family:"Space Grotesk",sans-serif}
+.buscar{width:100%;font-family:"Space Grotesk",sans-serif;border-style:solid;border-color:var(--borde)}
+.dias{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+.dias .d{font-family:"Barlow Condensed",sans-serif;font-size:18px;text-transform:uppercase}
+.semana{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.dia{background:var(--sup);border-radius:10px;padding:8px 0;text-align:center;font-size:12px;color:var(--apagado);min-height:58px}
+.dia b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:16px;color:var(--texto);text-transform:uppercase}
+.dia.hoy{outline:1px solid var(--tur)}
+.dia.hoy b{color:var(--tur)}
+.dia small{display:block;font-size:10px;line-height:1.2;margin-top:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 3px}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:calc(100% - 32px);max-width:488px;display:flex;gap:6px;background:var(--sup);border-radius:18px;padding:6px;z-index:5}
+.nav button{flex:1;background:transparent;color:var(--apagado);border:0;border-radius:12px;padding:12px 0;font:700 15px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+.nav button[aria-current=page]{background:var(--sup2);color:var(--tur)}
+.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:90px;background:var(--texto);color:var(--tinta);border-radius:12px;padding:10px 14px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90%}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.lista-busqueda{max-height:50vh;overflow:auto;margin-top:8px}
+.vacio{color:var(--apagado);font-size:14px;padding:12px 0}
+
+.barra{display:flex;gap:8px;flex-wrap:wrap}
+.chip.on{border-color:var(--tur);color:var(--tur)}
+.crono{font-size:56px;color:var(--tur);line-height:1;margin:6px 0 14px;font-weight:500}
+.bloque{margin-top:10px}
+.serie{display:flex;align-items:center;gap:8px;margin-top:8px}
+.serie .gru{width:58px}
+.serie input{width:72px}
+.nav[hidden]{display:none}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs .chip.on{background:var(--tur);color:var(--tinta);border-color:var(--tur)}
+.navp{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}
+.navp button:disabled{opacity:.4}
+.metricas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metrica{background:var(--sup);border-radius:14px;padding:12px}
+.num{font-size:30px;line-height:1.05;margin-top:2px}
+.cam{font-size:13px;margin-top:4px}
+.cam.sube{color:var(--tur)}
+.cam.bajo{color:var(--apagado)}
+.barra-g{display:grid;grid-template-columns:96px 1fr 36px;align-items:center;gap:10px;margin:8px 0}
+.pista{background:var(--sup2);border-radius:999px;height:10px;overflow:hidden}
+.relleno{background:var(--tur);height:100%;border-radius:999px}
+.barra-g .plan{text-align:right}
+
+.form-ej{display:flex;flex-direction:column;gap:6px}
+.form-ej select{font-family:"Space Grotesk",sans-serif}
+.form-ej .acciones{display:flex;gap:8px;margin-top:10px}
+.form-ej .gru{margin-top:6px}
+
+.cuadricula{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.cab{font-size:12px;color:var(--apagado);text-align:center;padding:4px 0}
+.celda{background:var(--sup);border:1px solid transparent;border-radius:10px;min-height:52px;color:var(--texto);font:500 14px "Space Grotesk",sans-serif;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.celda.hoy{border-color:var(--tur)}
+.celda.sel{background:var(--sup2);border-color:var(--tur)}
+.marcas{display:flex;gap:4px;height:6px}
+.pt{width:6px;height:6px;border-radius:50%;display:block}
+.pt.fz{background:var(--tur)}
+.pt.az{background:var(--texto)}
+.nav button{font-size:14px}
