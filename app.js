@@ -24,6 +24,16 @@
   function figura(grupo) { return '<div class="fig">' + I.icono(grupo) + '</div>'; }
   function nombreEj(id) { const e = EJ.get(id); return e ? e.nombre : 'Ejercicio eliminado'; }
   function grupoEj(id) { const e = EJ.get(id); return e ? e.grupo : 'cuerpo'; }
+  function planTexto(pl) {
+    if (!pl) return '';
+    const reps = pl.repsHasta ? pl.reps + '–' + pl.repsHasta : String(pl.reps);
+    let t = pl.series + ' × ' + reps;
+    if (pl.kg !== null && pl.kg !== undefined) {
+      const kg = pl.kgHasta !== null && pl.kgHasta !== undefined && pl.kgHasta !== pl.kg ? pl.kg + '–' + pl.kgHasta : String(pl.kg);
+      t += ' · ' + kg + ' kg';
+    }
+    return t;
+  }
   function rutinaNombreCorto(id) { const r = R.buscar(data, id); return r ? r.nombre : ''; }
   function fmt(ms) {
     const s = Math.max(0, Math.floor(ms / 1000));
@@ -87,7 +97,7 @@
     const s = data.sesionActiva;
     const bloques = s.ejercicios.length ? s.ejercicios.map((e, i) => {
       const marca = S.ultimaMarca(data, e.ejercicioId, s.fecha);
-      const hint = marca ? '<div class="gru">Última vez ' + marca.kg + ' kg × ' + marca.reps + ' · ' + esc(fechaLarga(marca.fecha)) + '</div>' : '<div class="gru">Sin marca previa</div>';
+      const hint = '<div class="gru">Plan ' + esc(planTexto(e.plan)) + '</div>' + (marca ? '<div class="gru">Última vez ' + marca.kg + ' kg × ' + marca.reps + ' · ' + esc(fechaLarga(marca.fecha)) + '</div>' : '<div class="gru">Sin marca previa</div>');
       const series = e.series.map((x, j) =>
         '<div class="serie"><span class="gru">Serie ' + (j + 1) + '</span>' +
         '<input type="number" inputmode="decimal" step="0.5" min="0" placeholder="kg" value="' + (x.kg ?? '') + '" aria-label="Kilos serie ' + (j + 1) + '" data-cambio="serie" data-i="' + i + '" data-j="' + j + '" data-campo="kg">' +
@@ -99,7 +109,7 @@
         '<button class="chip" data-action="quitar-ejercicio" data-i="' + i + '" aria-label="Quitar ejercicio">×</button></div>' +
         series + '<button class="chip" style="margin-top:8px" data-action="agregar-serie" data-i="' + i + '">+ Serie</button></div>';
     }).join('') : '<p class="vacio">Agrega un ejercicio para empezar.</p>';
-    const busq = ui.buscando ? '<div class="sec"><input class="buscar" type="search" placeholder="Buscar ejercicio" value="' + esc(ui.query) + '" data-input="busqueda" aria-label="Buscar ejercicio"><div class="lista-busqueda" id="resultados"></div></div>'
+    const busq = ui.buscando ? '<div class="sec"><input class="buscar" type="search" placeholder="Buscar ejercicio" value="' + esc(ui.query) + '" data-input="busqueda" aria-label="Buscar ejercicio"><div id="chips"></div><div class="lista-busqueda" id="resultados"></div></div>'
       : '<div class="sec"><button class="btn sec2" data-action="abrir-busqueda-sesion">Agregar ejercicio</button></div>';
     return '<p class="kicker">Entrenamiento de hoy</p><div class="crono mono" data-crono="entreno">' + fmt(Date.now() - s.inicio) + '</div>' +
       '<div class="barra">' + cardioEnCurso() + '</div>' +
@@ -219,14 +229,19 @@
   }
 
   function vistaEditor(r) {
+    const campo = (i, nombre, valor, label, extra) => '<input type="number" inputmode="' + (nombre.startsWith('kg') ? 'decimal' : 'numeric') + '" ' + (extra || '') +
+      ' value="' + (valor === null || valor === undefined ? '' : valor) + '" aria-label="' + label + '" placeholder="' + (nombre.endsWith('Hasta') ? 'hasta' : '') + '" data-cambio="plan" data-i="' + i + '" data-campo="' + nombre + '">';
     const filas = r.ejercicios.length ? r.ejercicios.map((e, i) =>
-      '<div class="fila">' + figura(grupoEj(e.ejercicioId)) +
-      '<div class="info"><div class="nom">' + esc(nombreEj(e.ejercicioId)) + '</div><div class="gru">' + esc(C.GRUPOS[grupoEj(e.ejercicioId)] || '') + '</div></div>' +
-      '<input type="number" inputmode="numeric" min="1" max="20" value="' + e.series + '" aria-label="Series" data-cambio="plan" data-i="' + i + '" data-campo="series">' +
-      '<span class="plan">×</span>' +
-      '<input type="number" inputmode="numeric" min="1" max="100" value="' + e.reps + '" aria-label="Repeticiones" data-cambio="plan" data-i="' + i + '" data-campo="reps">' +
-      '<button class="chip" data-action="quitar" data-i="' + i + '" aria-label="Quitar">×</button></div>').join('') : '<p class="vacio">Agrega ejercicios a esta rutina.</p>';
-    const busq = ui.buscando && ui.modo === 'rutina' ? '<div class="sec"><input class="buscar" type="search" placeholder="Buscar ejercicio, por ejemplo: spider, face pull" value="' + esc(ui.query) + '" data-input="busqueda" aria-label="Buscar ejercicio"><div class="lista-busqueda" id="resultados"></div></div>'
+      '<div class="bloque-plan">' +
+      '<div class="fila" style="border:0;padding:0">' + figura(grupoEj(e.ejercicioId)) +
+      '<div class="info"><div class="nom wrap">' + esc(nombreEj(e.ejercicioId)) + '</div><div class="gru">' + esc(C.GRUPOS[grupoEj(e.ejercicioId)] || '') + '</div></div>' +
+      '<button class="chip" data-action="quitar" data-i="' + i + '" aria-label="Quitar">×</button></div>' +
+      '<div class="plan-campos">' +
+      '<label class="cmp"><span class="gru">Series</span>' + campo(i, 'series', e.series, 'Series', 'min="1" max="20"') + '</label>' +
+      '<label class="cmp"><span class="gru">Reps</span><span class="par">' + campo(i, 'reps', e.reps, 'Repeticiones', 'min="1" max="100"') + '<span>–</span>' + campo(i, 'repsHasta', e.repsHasta, 'Repeticiones hasta', 'min="1" max="100"') + '</span></label>' +
+      '<label class="cmp"><span class="gru">Kg</span><span class="par">' + campo(i, 'kg', e.kg, 'Kilos', 'min="0" step="0.5"') + '<span>–</span>' + campo(i, 'kgHasta', e.kgHasta, 'Kilos hasta', 'min="0" step="0.5"') + '</span></label>' +
+      '</div></div>').join('') : '<p class="vacio">Agrega ejercicios a esta rutina.</p>';
+    const busq = ui.buscando && ui.modo === 'rutina' ? '<div class="sec"><input class="buscar" type="search" placeholder="Buscar ejercicio, por ejemplo: spider, face pull" value="' + esc(ui.query) + '" data-input="busqueda" aria-label="Buscar ejercicio"><div id="chips"></div><div class="lista-busqueda" id="resultados"></div></div>'
       : '<div class="sec"><button class="btn sec2" data-action="abrir-busqueda">Agregar ejercicio</button></div>';
     return '<div style="display:flex;justify-content:space-between;align-items:center"><button class="chip" data-action="volver">← Rutinas</button>' +
       '<button class="chip" data-action="eliminar-rutina" data-id="' + r.id + '">Eliminar rutina</button></div>' +
@@ -246,13 +261,14 @@
   }
   function pintarResultados() {
     const cont = $('#resultados'); if (!cont) return;
-    if (ui.creando) { cont.innerHTML = formularioEjercicio(); return; }
+    const chipsBox = $('#chips');
+    if (ui.creando) { if (chipsBox) chipsBox.innerHTML = ''; cont.innerHTML = formularioEjercicio(); return; }
     const botonCrear = '<div style="margin-top:10px"><button class="btn sec2" data-action="crear-ejercicio">+ Crear ejercicio a mano</button></div>';
     const todos = C.EJERCICIOS.concat(data.ejercicios || []);
     const q = ui.query.trim().toLowerCase();
     const hayTexto = q.length >= 2;
     const hayGrupo = !!ui.grupo;
-    const chips = '<div class="grupos" role="group" aria-label="Grupos musculares">' + Object.keys(C.GRUPOS).filter(g => g !== 'cuerpo').map(g =>
+    const chips = '<div class="grupos' + (hayGrupo ? ' compacto' : '') + '" role="group" aria-label="Grupos musculares">' + Object.keys(C.GRUPOS).filter(g => g !== 'cuerpo').map(g =>
       '<button class="gchip' + (ui.grupo === g ? ' on' : '') + '" data-action="grupo" data-g="' + g + '" aria-pressed="' + (ui.grupo === g) + '">' +
       '<span class="gico">' + I.icono(g) + '</span>' + esc(C.GRUPOS[g]) + '</button>').join('') + '</div>';
     let equipos = '';
@@ -262,8 +278,9 @@
       equipos = '<div class="equipos">' + '<button class="chip' + (!ui.equipoF ? ' on' : '') + '" data-action="equipo" data-e="">Todos</button>' +
         tipos.map(t => '<button class="chip' + (ui.equipoF === t ? ' on' : '') + '" data-action="equipo" data-e="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>';
     }
+    if (chipsBox) chipsBox.innerHTML = chips + equipos;
     if (!hayTexto && !hayGrupo) {
-      cont.innerHTML = chips + '<p class="vacio">Elige un grupo o escribe al menos 2 letras.</p>' + botonCrear;
+      cont.innerHTML = '<p class="vacio">Elige un grupo o escribe al menos 2 letras.</p>' + botonCrear;
       return;
     }
     const palabras = q.split(/\s+/).filter(p => p && !['de','con','el','la','en','a'].includes(p));
@@ -279,7 +296,7 @@
     res = hayTexto ? res.sort((x, y) => puntaje(x) - puntaje(y) || x.nombre.localeCompare(y.nombre)) : res.sort((x, y) => x.nombre.localeCompare(y.nombre));
     const total = res.length;
     res = res.slice(0, 60);
-    cont.innerHTML = chips + equipos + (total ? '<p class="gru" style="margin:8px 0 2px">' + total + (total === 1 ? ' ejercicio' : ' ejercicios') + (total > 60 ? ' (mostrando 60, afina la búsqueda)' : '') + '</p>' : '') +
+    cont.innerHTML = (total ? '<p class="gru" style="margin:4px 0 6px">' + total + (total === 1 ? ' ejercicio' : ' ejercicios') + (total > 60 ? ' (mostrando 60, afina la búsqueda)' : '') + '</p>' : '') +
       (res.length ? '<div class="card">' + res.map(e =>
         '<div class="fila" role="button" tabindex="0" data-action="agregar" data-ej="' + e.id + '" style="cursor:pointer">' + figura(e.grupo) +
         '<div class="info"><div class="nom wrap">' + esc(e.nombre) + '</div><div class="gru">' + esc(C.GRUPOS[e.grupo] || '') + ' · ' + esc(e.equipo || '') + (e.nicho ? ' · nicho' : '') + '</div></div>' +
@@ -333,7 +350,11 @@
         if (!v.trim()) throw new Error('Escribe tu nombre');
         data.perfil = { nombre: v.trim().slice(0, 30) }; guardar(); toast('¡Hola, ' + data.perfil.nombre + '!'); return render();
       }
-      if (a === 'grupo') { ui.grupo = ui.grupo === d.g ? null : d.g; ui.equipoF = null; return pintarResultados(); }
+      if (a === 'grupo') {
+        ui.grupo = ui.grupo === d.g ? null : d.g; ui.equipoF = null; pintarResultados();
+        if (ui.grupo) { const lista = $('#resultados'); if (lista) lista.scrollIntoView({ block: 'start' }); }
+        return;
+      }
       if (a === 'equipo') { ui.equipoF = d.e && ui.equipoF !== d.e ? d.e : null; return pintarResultados(); }
       if (a === 'crear-ejercicio') { ui.creando = true; return pintarResultados(); }
       if (a === 'cancelar-ejercicio') { ui.creando = false; return pintarResultados(); }
@@ -396,9 +417,8 @@
     try {
       if (t.dataset.cambio === 'asignar') { R.asignar(data, t.dataset.dia, t.value || null); guardar(); toast('Asignación guardada'); return render(); }
       if (t.dataset.cambio === 'plan') {
-        const r = R.buscar(data, ui.editando);
-        const e0 = r.ejercicios[Number(t.dataset.i)];
-        R.actualizarPlan(data, ui.editando, Number(t.dataset.i), t.dataset.campo === 'series' ? t.value : e0.series, t.dataset.campo === 'reps' ? t.value : e0.reps);
+        const cambio = {}; cambio[t.dataset.campo] = t.value;
+        R.actualizarPlan(data, ui.editando, Number(t.dataset.i), cambio);
         guardar(); return render();
       }
       if (t.dataset.cambio === 'perfil') { data.perfil = { nombre: t.value.trim().slice(0, 30) }; guardar(); return render(); }

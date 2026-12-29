@@ -6,7 +6,7 @@
   function iniciar(data, rutinaId, fechaISO, ahora) {
     if (data.sesionActiva) throw new Error('Ya hay un entrenamiento en curso');
     const r = GR().buscar(data, rutinaId);
-    const ejercicios = r ? r.ejercicios.map(e => ({ ejercicioId: e.ejercicioId, series: [] })) : [];
+    const ejercicios = r ? r.ejercicios.map(e => ({ ejercicioId: e.ejercicioId, plan: { series: e.series, reps: e.reps, repsHasta: e.repsHasta, kg: e.kg, kgHasta: e.kgHasta }, series: [] })) : [];
     data.sesionActiva = { fecha: fechaISO, rutinaId: rutinaId || null, inicio: ahora, ultimoLatido: ahora, ejercicios: ejercicios };
     return data.sesionActiva;
   }

@@ -29,17 +29,46 @@
       if (data.asignaciones[d] === id) delete data.asignaciones[d];
     }
   }
-  function agregarEjercicio(data, rutinaId, ejercicioId, series, reps) {
+  function numOpt(v, min, max) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    if (!isFinite(n)) return null;
+    return Math.max(min, Math.min(max, n));
+  }
+  // Normaliza un plan: series, reps (y hasta), kg (y hasta). Los campos "hasta" son opcionales.
+  function normalizar(p) {
+    return {
+      series: limite(p.series, 1, 20, 3),
+      reps: limite(p.reps, 1, 100, 10),
+      repsHasta: (function () { const v = numOpt(p.repsHasta, 1, 100); return v === null ? null : Math.round(v); })(),
+      kg: numOpt(p.kg, 0, 1000),
+      kgHasta: numOpt(p.kgHasta, 0, 1000)
+    };
+  }
+  // Sin plan explícito, un ejercicio nuevo hereda el plan del último de la rutina
+  function agregarEjercicio(data, rutinaId, ejercicioId, plan) {
     const r = exigir(data, rutinaId);
-    r.ejercicios.push({ ejercicioId: ejercicioId, series: limite(series, 1, 20, 3), reps: limite(reps, 1, 100, 10) });
+    const ult = r.ejercicios[r.ejercicios.length - 1];
+    const base = ult
+      ? { series: ult.series, reps: ult.reps, repsHasta: ult.repsHasta, kg: ult.kg, kgHasta: ult.kgHasta }
+      : { series: 3, reps: 10, repsHasta: null, kg: null, kgHasta: null };
+    const combinado = Object.assign({}, base, plan || {});
+    r.ejercicios.push(Object.assign({ ejercicioId: ejercicioId }, normalizar(combinado)));
     return r;
   }
-  function actualizarPlan(data, rutinaId, indice, series, reps) {
+  function actualizarPlan(data, rutinaId, indice, cambios) {
     const r = exigir(data, rutinaId);
     const e = r.ejercicios[indice];
     if (!e) throw new Error('Ejercicio no existe en la rutina');
-    e.series = limite(series, 1, 20, e.series);
-    e.reps = limite(reps, 1, 100, e.reps);
+    const actual = { series: e.series, reps: e.reps, repsHasta: e.repsHasta, kg: e.kg, kgHasta: e.kgHasta };
+    const nuevo = Object.assign({}, actual);
+    for (const k of Object.keys(cambios || {})) {
+      if (k in actual) nuevo[k] = cambios[k];
+    }
+    // Campos vacíos en series o reps conservan el valor actual
+    if (nuevo.series === '' || nuevo.series === null) nuevo.series = actual.series;
+    if (nuevo.reps === '' || nuevo.reps === null) nuevo.reps = actual.reps;
+    Object.assign(e, normalizar(nuevo));
     return r;
   }
   function quitarEjercicio(data, rutinaId, indice) {
@@ -62,7 +91,7 @@
     const id = data.asignaciones[dia];
     return id ? buscar(data, id) : null;
   }
-  const API = { crear, buscar, renombrar, eliminar, agregarEjercicio, actualizarPlan, quitarEjercicio, asignar, rutinaDelDia };
+  const API = { crear, buscar, renombrar, eliminar, agregarEjercicio, actualizarPlan, quitarEjercicio, asignar, rutinaDelDia, normalizar };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else raiz.GymRutinas = API;
 })(typeof window !== 'undefined' ? window : globalThis);
