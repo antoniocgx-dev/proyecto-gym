@@ -15,14 +15,15 @@
     const ses = data.sesiones.filter(s => s.fecha >= r.desde && s.fecha <= r.hasta);
     const card = data.cardio.filter(c => c.fecha >= r.desde && c.fecha <= r.hasta);
     const grupos = {};
+    const mapa = new Map(C.EJERCICIOS.concat(data.ejercicios || []).map(e => [e.id, e]));
     let series = 0, reps = 0, dropsets = 0;
     for (const s of ses) for (const e of s.ejercicios) {
-      const ej = C.EJERCICIOS.find(x => x.id === e.ejercicioId);
-      const g = ej ? ej.grupo : 'cuerpo';
+      const ej = mapa.get(e.ejercicioId);
+      const g = ej ? ej.grupo : null;
       for (const x of e.series) {
         series++; reps += x.reps || 0;
         if (x.ds) dropsets++;
-        grupos[g] = (grupos[g] || 0) + 1;
+        if (g) grupos[g] = (grupos[g] || 0) + 1;
       }
     }
     return {

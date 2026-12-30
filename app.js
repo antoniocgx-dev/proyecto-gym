@@ -168,7 +168,7 @@
       tarjeta('Días', a.dias, c.dias) +
       '</div><p class="sub" style="margin-top:8px">Comparado ' + vs + '. Series ' + a.series + (a.dropsets ? ' (' + a.dropsets + ' drop)' : '') + ' · reps ' + a.reps + '.</p>';
     const prs = a.prs.length ? '<div class="card">' + a.prs.map(p => {
-      const e = C.EJERCICIOS.find(x => x.id === p.ejercicioId);
+      const e = EJ.get(p.ejercicioId);
       return '<div class="fila"><div class="info"><div class="nom">' + esc(e ? e.nombre : 'Ejercicio') + '</div><div class="gru">' + esc(G.desdeISO(p.fecha).getDate()) + ' de ' + MESES[G.desdeISO(p.fecha).getMonth()] + '</div></div><span class="plan">' + p.kg + ' kg × ' + p.reps + '</span></div>';
     }).join('') + '</div>' : '<p class="vacio">Sin récords en este periodo.</p>';
     const gruposOrd = Object.entries(a.grupos).sort((x, y) => y[1] - x[1]);
@@ -272,7 +272,7 @@
     const chipsBox = $('#chips');
     if (ui.creando) { if (chipsBox) chipsBox.innerHTML = ''; cont.innerHTML = formularioEjercicio(); return; }
     const botonCrear = '<div style="margin-top:10px"><button class="btn sec2" data-action="crear-ejercicio">+ Crear ejercicio a mano</button></div>';
-    const todos = C.EJERCICIOS.concat(data.ejercicios || []);
+    const todos = C.EJERCICIOS.filter(e => !e.oculto).concat(data.ejercicios || []);
     const q = ui.query.trim().toLowerCase();
     const hayTexto = q.length >= 2;
     const hayGrupo = !!ui.grupo;
