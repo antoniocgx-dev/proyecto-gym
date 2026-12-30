@@ -1,6 +1,6 @@
 (function (raiz) {
   'use strict';
-  const SIL = '#2b333b', ON = '#3fd2c4';
+  const SIL = '#243027', ON = '#5CFF2A';
   const CUERPO = {
     frente: {
       forma: '<ellipse cx="60" cy="22" rx="13" ry="16"/><path d="M40 50Q60 44 80 50Q96 54 94 70L88 116Q86 132 84 140L36 140Q34 132 32 116L26 70Q24 54 40 50Z"/>' +

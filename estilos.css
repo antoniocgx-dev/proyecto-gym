@@ -1,8 +1,11 @@
 @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap");
-:root{--fondo:#101417;--sup:#1b2227;--sup2:#232b31;--borde:#3a464e;--tur:#3fd2c4;--tinta:#0e1214;--texto:#eef4f3;--apagado:#8a9699}
+:root{--fondo:#080a09;--sup:#101512;--sup2:#18201a;--borde:#27352b;--tur:#5CFF2A;--tinta:#061004;--texto:#eef7ea;--apagado:#8a9a8c;--verde-suave:rgba(92,255,42,.07)}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-body{min-height:100vh;padding:18px 16px 96px;max-width:520px;margin:0 auto}
+body{min-height:100vh;padding:18px 16px 96px;max-width:520px;margin:0 auto;position:relative;isolation:isolate}
+/* Fondo vivo y discreto: dos manchas verdes que derivan muy despacio */
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,var(--verde-suave),transparent),radial-gradient(closest-side,rgba(92,255,42,.05),transparent);background-size:60% 60%,50% 50%;background-repeat:no-repeat;animation:deriva 26s ease-in-out infinite alternate}
+@keyframes deriva{0%{background-position:0% 0%,100% 100%}100%{background-position:100% 60%,0% 20%}}
 h1,h2{font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0;font-weight:700}
 h1{font-size:42px;line-height:1}
 h2{font-size:24px}
@@ -12,7 +15,7 @@ p{margin:0}
 .mono{font-family:"JetBrains Mono",monospace}
 .sec{margin-top:22px}
 .card{background:var(--sup);border-radius:14px;padding:12px}
-.btn{background:var(--tur);color:var(--tinta);border:0;border-radius:12px;padding:14px;font:700 16px "Space Grotesk",sans-serif;width:100%;cursor:pointer}
+.btn{background:var(--tur);color:var(--tinta);box-shadow:0 0 0 1px rgba(92,255,42,.25),0 6px 22px -10px rgba(92,255,42,.55);border:0;border-radius:12px;padding:14px;font:700 16px "Space Grotesk",sans-serif;width:100%;cursor:pointer}
 .btn.sec2{background:transparent;color:var(--texto);border:1px solid var(--borde)}
 .btn.peq{width:auto;padding:8px 12px;font-size:14px}
 .chip{background:transparent;color:var(--texto);border:1px solid var(--borde);border-radius:999px;padding:7px 12px;font:500 13px "Space Grotesk",sans-serif;cursor:pointer}
