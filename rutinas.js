@@ -36,8 +36,15 @@
     return Math.max(min, Math.min(max, n));
   }
   // Normaliza un plan: series, reps (y hasta), kg (y hasta). Los campos "hasta" son opcionales.
+  const DESCANSOS = [30, 45, 60, 90, 120, 180, 300];
+  function descansoValido(v) {
+    const n = Number(v);
+    if (!isFinite(n)) return 90;
+    return DESCANSOS.reduce((mejor, d) => Math.abs(d - n) < Math.abs(mejor - n) ? d : mejor, DESCANSOS[0]);
+  }
   function normalizar(p) {
     return {
+      descanso: descansoValido(p.descanso === undefined || p.descanso === null ? 90 : p.descanso),
       series: limite(p.series, 1, 20, 3),
       reps: limite(p.reps, 1, 100, 10),
       repsHasta: (function () { const v = numOpt(p.repsHasta, 1, 100); return v === null ? null : Math.round(v); })(),
@@ -50,8 +57,8 @@
     const r = exigir(data, rutinaId);
     const ult = r.ejercicios[r.ejercicios.length - 1];
     const base = ult
-      ? { series: ult.series, reps: ult.reps, repsHasta: ult.repsHasta, kg: ult.kg, kgHasta: ult.kgHasta }
-      : { series: 3, reps: 10, repsHasta: null, kg: null, kgHasta: null };
+      ? { series: ult.series, reps: ult.reps, repsHasta: ult.repsHasta, kg: ult.kg, kgHasta: ult.kgHasta, descanso: ult.descanso }
+      : { series: 3, reps: 10, repsHasta: null, kg: null, kgHasta: null, descanso: 90 };
     const combinado = Object.assign({}, base, plan || {});
     r.ejercicios.push(Object.assign({ ejercicioId: ejercicioId }, normalizar(combinado)));
     return r;
@@ -60,7 +67,7 @@
     const r = exigir(data, rutinaId);
     const e = r.ejercicios[indice];
     if (!e) throw new Error('Ejercicio no existe en la rutina');
-    const actual = { series: e.series, reps: e.reps, repsHasta: e.repsHasta, kg: e.kg, kgHasta: e.kgHasta };
+    const actual = { series: e.series, reps: e.reps, repsHasta: e.repsHasta, kg: e.kg, kgHasta: e.kgHasta, descanso: e.descanso };
     const nuevo = Object.assign({}, actual);
     for (const k of Object.keys(cambios || {})) {
       if (k in actual) nuevo[k] = cambios[k];
@@ -91,7 +98,7 @@
     const id = data.asignaciones[dia];
     return id ? buscar(data, id) : null;
   }
-  const API = { crear, buscar, renombrar, eliminar, agregarEjercicio, actualizarPlan, quitarEjercicio, asignar, rutinaDelDia, normalizar };
+  const API = { DESCANSOS, crear, buscar, renombrar, eliminar, agregarEjercicio, actualizarPlan, quitarEjercicio, asignar, rutinaDelDia, normalizar };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else raiz.GymRutinas = API;
 })(typeof window !== 'undefined' ? window : globalThis);

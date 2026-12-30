@@ -15,12 +15,13 @@
     const ses = data.sesiones.filter(s => s.fecha >= r.desde && s.fecha <= r.hasta);
     const card = data.cardio.filter(c => c.fecha >= r.desde && c.fecha <= r.hasta);
     const grupos = {};
-    let series = 0, reps = 0;
+    let series = 0, reps = 0, dropsets = 0;
     for (const s of ses) for (const e of s.ejercicios) {
       const ej = C.EJERCICIOS.find(x => x.id === e.ejercicioId);
       const g = ej ? ej.grupo : 'cuerpo';
       for (const x of e.series) {
         series++; reps += x.reps || 0;
+        if (x.ds) dropsets++;
         grupos[g] = (grupos[g] || 0) + 1;
       }
     }
@@ -32,6 +33,7 @@
       minutosCardio: card.reduce((t, c) => t + (c.minutos || 0), 0),
       volumen: ses.reduce((t, s) => t + G.volumenSesion(s), 0),
       series: series,
+      dropsets: dropsets,
       reps: reps,
       grupos: grupos,
       prs: prsEn(data, r)
@@ -43,7 +45,7 @@
     for (const s of data.sesiones) {
       for (const e of s.ejercicios) {
         for (const x of e.series) {
-          if (!x.kg) continue;
+          if (!x.kg || x.ds) continue;
           if (s.fecha < r.desde) mejorAntes[e.ejercicioId] = Math.max(mejorAntes[e.ejercicioId] || 0, x.kg);
           else if (s.fecha <= r.hasta) {
             const cur = mejorEn[e.ejercicioId];

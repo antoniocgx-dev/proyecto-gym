@@ -16,6 +16,7 @@ p{margin:0}
 .btn.sec2{background:transparent;color:var(--texto);border:1px solid var(--borde)}
 .btn.peq{width:auto;padding:8px 12px;font-size:14px}
 .chip{background:transparent;color:var(--texto);border:1px solid var(--borde);border-radius:999px;padding:7px 12px;font:500 13px "Space Grotesk",sans-serif;cursor:pointer}
+.chip.sel{background:var(--tur);color:var(--tinta);border-color:var(--tur)}
 .fila{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--sup2)}
 .fila:last-child{border-bottom:0}
 .fig{width:40px;height:52px;flex:0 0 40px;display:flex;align-items:center;justify-content:center}
@@ -42,11 +43,15 @@ select{width:100%;font-family:"Space Grotesk",sans-serif}
 .nav button[aria-current=page]{background:var(--sup2);color:var(--tur)}
 .toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:90px;background:var(--texto);color:var(--tinta);border-radius:12px;padding:10px 14px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90%}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.buscar+#chips{margin-top:12px}
 .lista-busqueda{margin-top:8px}
 .vacio{color:var(--apagado);font-size:14px;padding:12px 0}
 
 .barra{display:flex;gap:8px;flex-wrap:wrap}
 .chip.on{border-color:var(--tur);color:var(--tur)}
+.descanso{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--sup);border:1px solid var(--tur);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.descanso-num{font-size:34px;color:var(--tur);line-height:1}
+.descanso-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .crono{font-size:56px;color:var(--tur);line-height:1;margin:6px 0 14px;font-weight:500}
 .bloque{margin-top:10px}
 .serie{display:flex;align-items:center;gap:8px;margin-top:8px}
@@ -119,3 +124,12 @@ select{width:100%;font-family:"Space Grotesk",sans-serif}
 .grupos.compacto::-webkit-scrollbar{display:none}
 .grupos.compacto .gchip{flex:0 0 auto;padding:6px 10px;font-size:13px}
 .grupos.compacto .gico{width:20px;height:24px;flex:0 0 20px}
+
+/* Movimiento sutil: respuesta al tocar, entrada de vistas y ritmo del descanso */
+.btn,.chip{transition:transform .12s ease,background-color .2s ease,color .2s ease,border-color .2s ease}
+.btn:active,.chip:active{transform:scale(.96)}
+#app>*{animation:entra .28s ease both}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.descanso-num.urge{animation:pulso 1s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -3,7 +3,7 @@
   const G = GymDatos, C = GymCatalogo, I = GymIconos, R = GymRutinas, S = GymSesiones, RS = GymResumen;
   const almacen = (function () { try { return window.localStorage; } catch (e) { return null; } })();
   let data = almacen ? G.cargar(almacen) : G.vacio();
-  const ui = { vista: 'hoy', editando: null, buscando: false, query: '', modo: 'rutina', periodo: 'semana', desplaza: 0, creando: false, mesRegistro: null, diaSel: null, grupo: null, equipoF: null };
+  const ui = { vista: 'hoy', editando: null, buscando: false, query: '', modo: 'rutina', periodo: 'semana', desplaza: 0, creando: false, mesRegistro: null, diaSel: null, grupo: null, equipoF: null, cambiarIdx: null };
   const HOY = G.fechaISO(new Date());
   const EJ = new Map(C.EJERCICIOS.map(e => [e.id, e]));
   (data.ejercicios || []).forEach(e => EJ.set(e.id, e));
@@ -35,6 +35,10 @@
     return t;
   }
   function rutinaNombreCorto(id) { const r = R.buscar(data, id); return r ? r.nombre : ''; }
+  function mmss(seg) {
+    seg = Math.max(0, seg);
+    return Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0');
+  }
   function fmt(ms) {
     const s = Math.max(0, Math.floor(ms / 1000));
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
@@ -97,21 +101,24 @@
     const s = data.sesionActiva;
     const bloques = s.ejercicios.length ? s.ejercicios.map((e, i) => {
       const marca = S.ultimaMarca(data, e.ejercicioId, s.fecha);
-      const hint = '<div class="gru">Plan ' + esc(planTexto(e.plan)) + '</div>' + (marca ? '<div class="gru">Última vez ' + marca.kg + ' kg × ' + marca.reps + ' · ' + esc(fechaLarga(marca.fecha)) + '</div>' : '<div class="gru">Sin marca previa</div>');
+      const hint = '<div class="gru">Plan ' + esc(planTexto(e.plan)) + ' · descanso ' + (e.plan && e.plan.descanso ? e.plan.descanso : 90) + ' s</div>' + (marca ? '<div class="gru">Última vez ' + marca.kg + ' kg × ' + marca.reps + ' · ' + esc(fechaLarga(marca.fecha)) + '</div>' : '<div class="gru">Sin marca previa</div>');
       const series = e.series.map((x, j) =>
-        '<div class="serie"><span class="gru">Serie ' + (j + 1) + '</span>' +
+        '<div class="serie"><button class="chip' + (x.ds ? ' sel' : '') + '" data-action="alternar-drop" data-i="' + i + '" data-j="' + j + '" aria-pressed="' + (x.ds ? 'true' : 'false') + '">' + (x.ds ? 'Drop' : 'Serie ' + (j + 1)) + '</button>' +
         '<input type="number" inputmode="decimal" step="0.5" min="0" placeholder="kg" value="' + (x.kg ?? '') + '" aria-label="Kilos serie ' + (j + 1) + '" data-cambio="serie" data-i="' + i + '" data-j="' + j + '" data-campo="kg">' +
         '<input type="number" inputmode="numeric" min="0" placeholder="reps" value="' + (x.reps ?? '') + '" aria-label="Repeticiones serie ' + (j + 1) + '" data-cambio="serie" data-i="' + i + '" data-j="' + j + '" data-campo="reps">' +
         '<button class="chip" data-action="quitar-serie" data-i="' + i + '" data-j="' + j + '" aria-label="Quitar serie">×</button></div>'
       ).join('');
       return '<div class="card bloque"><div class="fila" style="border:0;padding:0">' + figura(grupoEj(e.ejercicioId)) +
         '<div class="info"><div class="nom">' + esc(nombreEj(e.ejercicioId)) + '</div>' + hint + '</div>' +
-        '<button class="chip" data-action="quitar-ejercicio" data-i="' + i + '" aria-label="Quitar ejercicio">×</button></div>' +
-        series + '<button class="chip" style="margin-top:8px" data-action="agregar-serie" data-i="' + i + '">+ Serie</button></div>';
+        '<div style="display:flex;gap:6px"><button class="chip" data-action="cambiar-ej" data-i="' + i + '">Cambiar</button><button class="chip" data-action="quitar-ejercicio" data-i="' + i + '" aria-label="Quitar ejercicio">×</button></div></div>' +
+        series + '<div style="display:flex;gap:6px;margin-top:8px"><button class="chip" data-action="agregar-serie" data-i="' + i + '">+ Serie</button><button class="chip" data-action="agregar-drop" data-i="' + i + '">+ Drop set</button></div></div>';
     }).join('') : '<p class="vacio">Agrega un ejercicio para empezar.</p>';
-    const busq = ui.buscando ? '<div class="sec"><input class="buscar" type="search" placeholder="Buscar ejercicio" value="' + esc(ui.query) + '" data-input="busqueda" aria-label="Buscar ejercicio"><div id="chips"></div><div class="lista-busqueda" id="resultados"></div></div>'
+    const cambiando = ui.cambiarIdx !== null && s.ejercicios[ui.cambiarIdx] ? '<p class="sub">Cambiar ' + esc(nombreEj(s.ejercicios[ui.cambiarIdx].ejercicioId)) + ' por otro ejercicio</p>' : '';
+    const busq = ui.buscando ? '<div class="sec">' + cambiando + '<input class="buscar" type="search" placeholder="Buscar ejercicio" value="' + esc(ui.query) + '" data-input="busqueda" aria-label="Buscar ejercicio"><div id="chips"></div><div class="lista-busqueda" id="resultados"></div></div>'
       : '<div class="sec"><button class="btn sec2" data-action="abrir-busqueda-sesion">Agregar ejercicio</button></div>';
-    return '<p class="kicker">Entrenamiento de hoy</p><div class="crono mono" data-crono="entreno">' + fmt(Date.now() - s.inicio) + '</div>' +
+    const descanso = data.descansoActivo && !data.descansoActivo.avisado ? '<div class="descanso" role="timer" aria-live="off"><div><span class="gru">Descanso</span><div class="mono num descanso-num' + (S.descansoRestante(data) <= 5 ? ' urge' : '') + '" data-descanso>' + mmss(S.descansoRestante(data)) + '</div></div>' +
+      '<div class="descanso-btns"><button class="chip" data-action="desc-ajustar" data-delta="-15">−15 s</button><button class="chip" data-action="desc-ajustar" data-delta="15">+15 s</button><button class="chip" data-action="desc-saltar">Saltar</button></div></div>' : '';
+    return '<p class="kicker">Entrenamiento de hoy</p><div class="crono mono" data-crono="entreno">' + fmt(Date.now() - s.inicio) + '</div>' + descanso +
       '<div class="barra">' + cardioEnCurso() + '</div>' +
       '<div class="sec">' + bloques + '</div>' + busq +
       '<div class="sec"><button class="btn" data-action="terminar-entreno">Terminar entrenamiento</button></div>';
@@ -159,7 +166,7 @@
       tarjeta('Entreno (min)', a.minutosEntreno, c.minutosEntreno) +
       tarjeta('Cardio (min)', a.minutosCardio, c.minutosCardio) +
       tarjeta('Días', a.dias, c.dias) +
-      '</div><p class="sub" style="margin-top:8px">Comparado ' + vs + '. Series ' + a.series + ' · reps ' + a.reps + '.</p>';
+      '</div><p class="sub" style="margin-top:8px">Comparado ' + vs + '. Series ' + a.series + (a.dropsets ? ' (' + a.dropsets + ' drop)' : '') + ' · reps ' + a.reps + '.</p>';
     const prs = a.prs.length ? '<div class="card">' + a.prs.map(p => {
       const e = C.EJERCICIOS.find(x => x.id === p.ejercicioId);
       return '<div class="fila"><div class="info"><div class="nom">' + esc(e ? e.nombre : 'Ejercicio') + '</div><div class="gru">' + esc(G.desdeISO(p.fecha).getDate()) + ' de ' + MESES[G.desdeISO(p.fecha).getMonth()] + '</div></div><span class="plan">' + p.kg + ' kg × ' + p.reps + '</span></div>';
@@ -240,6 +247,7 @@
       '<label class="cmp"><span class="gru">Series</span>' + campo(i, 'series', e.series, 'Series', 'min="1" max="20"') + '</label>' +
       '<label class="cmp"><span class="gru">Reps</span><span class="par">' + campo(i, 'reps', e.reps, 'Repeticiones', 'min="1" max="100"') + '<span>–</span>' + campo(i, 'repsHasta', e.repsHasta, 'Repeticiones hasta', 'min="1" max="100"') + '</span></label>' +
       '<label class="cmp"><span class="gru">Kg</span><span class="par">' + campo(i, 'kg', e.kg, 'Kilos', 'min="0" step="0.5"') + '<span>–</span>' + campo(i, 'kgHasta', e.kgHasta, 'Kilos hasta', 'min="0" step="0.5"') + '</span></label>' +
+      '<label class="cmp"><span class="gru">Descanso</span><select data-cambio="plan" data-i="' + i + '" data-campo="descanso" aria-label="Descanso entre series">' + R.DESCANSOS.map(d => '<option value="' + d + '"' + (Number(e.descanso) === d ? ' selected' : '') + '>' + (d < 60 ? d + ' s' : (d / 60) + ' min') + '</option>').join('') + '</select></label>' +
       '</div></div>').join('') : '<p class="vacio">Agrega ejercicios a esta rutina.</p>';
     const busq = ui.buscando && ui.modo === 'rutina' ? '<div class="sec"><input class="buscar" type="search" placeholder="Buscar ejercicio, por ejemplo: spider, face pull" value="' + esc(ui.query) + '" data-input="busqueda" aria-label="Buscar ejercicio"><div id="chips"></div><div class="lista-busqueda" id="resultados"></div></div>'
       : '<div class="sec"><button class="btn sec2" data-action="abrir-busqueda">Agregar ejercicio</button></div>';
@@ -315,7 +323,7 @@
     document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.vista === ui.vista ? 'page' : 'false'));
     if (ui.buscando) pintarResultados();
   }
-  function irA(v) { ui.vista = v; ui.editando = null; ui.buscando = false; ui.creando = false; ui.query = ''; render(); }
+  function irA(v) { ui.vista = v; ui.editando = null; ui.buscando = false; ui.creando = false; ui.query = ''; ui.cambiarIdx = null; render(); }
 
   function tick() {
     const ahora = Date.now();
@@ -324,9 +332,26 @@
       if (ahora - (data.sesionActiva.ultimoLatido || 0) >= 5000) { S.latido(data, ahora); guardar(); }
     }
     if (data.cardioActivo) document.querySelectorAll('[data-crono="cardio"]').forEach(el => el.textContent = fmt(ahora - data.cardioActivo.inicio));
+    if (data.descansoActivo) {
+      if (S.descansoTermino(data, ahora)) {
+        if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+        toast('Descanso terminado');
+        guardar(); render(); return;
+      }
+      const quedan = S.descansoRestante(data, ahora);
+      document.querySelectorAll('[data-descanso]').forEach(el => { el.textContent = mmss(quedan); el.classList.toggle('urge', quedan <= 5); });
+    }
   }
   function latidoYGuardar() { if (data.sesionActiva) S.latido(data, Date.now()); guardar(); }
 
+  // En sesión: agrega el ejercicio, o lo usa para reemplazar uno si el usuario tocó "Cambiar"
+  function elegirEnSesion(id) {
+    if (ui.cambiarIdx !== null) {
+      const r = S.cambiarEjercicio(data, ui.cambiarIdx, id);
+      toast(r === 'reemplazado' ? 'Ejercicio cambiado' : 'Ejercicio agregado después');
+      ui.cambiarIdx = null;
+    } else { S.agregarEjercicio(data, id); toast('Ejercicio agregado'); }
+  }
   function accion(a, d) {
     try {
       if (a === 'dia') { ui.diaSel = ui.diaSel === d.f ? null : d.f; return render(); }
@@ -361,7 +386,7 @@
       if (a === 'guardar-ejercicio') {
         const ej = G.crearEjercicio(data, { nombre: $('#ej-nombre').value, grupo: $('#ej-grupo').value, equipo: $('#ej-equipo').value });
         EJ.set(ej.id, ej);
-        if (data.sesionActiva && ui.modo === 'sesion') S.agregarEjercicio(data, ej.id);
+        if (data.sesionActiva && ui.modo === 'sesion') elegirEnSesion(ej.id);
         else R.agregarEjercicio(data, ui.editando, ej.id);
         guardar(); ui.buscando = false; ui.creando = false; ui.query = '';
         toast('Ejercicio creado y agregado'); return render();
@@ -383,17 +408,22 @@
         return render();
       }
       if (a === 'agregar-serie') { S.agregarSerie(data, Number(d.i)); guardar(); return render(); }
+      if (a === 'agregar-drop') { S.agregarSerie(data, Number(d.i), true); guardar(); return render(); }
+      if (a === 'alternar-drop') { S.alternarDrop(data, Number(d.i), Number(d.j)); guardar(); return render(); }
       if (a === 'quitar-serie') { S.quitarSerie(data, Number(d.i), Number(d.j)); guardar(); return render(); }
       if (a === 'quitar-ejercicio') { S.quitarEjercicio(data, Number(d.i)); guardar(); return render(); }
-      if (a === 'abrir-busqueda-sesion') { ui.buscando = true; ui.creando = false; ui.grupo = null; ui.equipoF = null; ui.modo = 'sesion'; ui.query = ''; return render(); }
+      if (a === 'desc-ajustar') { S.ajustarDescanso(data, Number(d.delta), Date.now()); guardar(); return render(); }
+      if (a === 'desc-saltar') { S.saltarDescanso(data); guardar(); return render(); }
+      if (a === 'abrir-busqueda-sesion') { ui.buscando = true; ui.creando = false; ui.grupo = null; ui.equipoF = null; ui.modo = 'sesion'; ui.query = ''; ui.cambiarIdx = null; return render(); }
+      if (a === 'cambiar-ej') { ui.buscando = true; ui.creando = false; ui.grupo = null; ui.equipoF = null; ui.modo = 'sesion'; ui.query = ''; ui.cambiarIdx = Number(d.i); return render(); }
       if (a === 'nueva') { const r = R.crear(data, 'Nueva rutina'); guardar(); ui.editando = r.id; ui.buscando = false; return render(); }
       if (a === 'editar') { ui.editando = d.id; ui.buscando = false; ui.query = ''; return render(); }
       if (a === 'volver') { ui.editando = null; ui.buscando = false; return render(); }
       if (a === 'abrir-busqueda') { ui.buscando = true; ui.creando = false; ui.grupo = null; ui.equipoF = null; ui.modo = 'rutina'; ui.query = ''; return render(); }
       if (a === 'agregar') {
-        if (data.sesionActiva && ui.modo === 'sesion') S.agregarEjercicio(data, d.ej);
-        else R.agregarEjercicio(data, ui.editando, d.ej);
-        guardar(); ui.buscando = false; ui.query = ''; toast('Ejercicio agregado'); return render();
+        if (data.sesionActiva && ui.modo === 'sesion') elegirEnSesion(d.ej);
+        else { R.agregarEjercicio(data, ui.editando, d.ej); toast('Ejercicio agregado'); }
+        guardar(); ui.buscando = false; ui.query = ''; return render();
       }
       if (a === 'quitar') { R.quitarEjercicio(data, ui.editando, Number(d.i)); guardar(); return render(); }
       if (a === 'eliminar-rutina') {
@@ -423,7 +453,13 @@
       }
       if (t.dataset.cambio === 'perfil') { data.perfil = { nombre: t.value.trim().slice(0, 30) }; guardar(); return render(); }
       if (t.dataset.cambio === 'nombre') { R.renombrar(data, ui.editando, t.value); guardar(); return render(); }
-      if (t.dataset.cambio === 'serie') { S.actualizarSerie(data, Number(t.dataset.i), Number(t.dataset.j), t.dataset.campo, t.value); guardar(); return; }
+      if (t.dataset.cambio === 'serie') {
+        const antes = data.descansoActivo ? data.descansoActivo.inicio : null;
+        S.actualizarSerie(data, Number(t.dataset.i), Number(t.dataset.j), t.dataset.campo, t.value, Date.now());
+        guardar();
+        if (data.descansoActivo && data.descansoActivo.inicio !== antes) render();
+        return;
+      }
     } catch (err) { toast(err.message); }
   });
   document.addEventListener('change', (e) => {
